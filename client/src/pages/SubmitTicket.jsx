@@ -1,12 +1,33 @@
 import { useState } from "react";
+import { User, Mail, Send, Sparkles, Check } from "lucide-react";
 import api from "../api/axios";
 
 const emptyForm = { customerName: "", email: "", issueDescription: "" };
 
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white/80 py-2.5 pr-3 pl-10 text-slate-800 placeholder-slate-400 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100";
+
+function Field({ label, icon: Icon, children }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <div className="relative">
+        <Icon
+          size={18}
+          className="pointer-events-none absolute top-3 left-3 text-slate-400"
+        />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function SubmitTicket() {
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState("");
+  const [ticketId, setTicketId] = useState("");
   const [errors, setErrors] = useState([]);
 
   const handleChange = (e) =>
@@ -15,12 +36,11 @@ export default function SubmitTicket() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setSuccess("");
     setErrors([]);
 
     try {
       const { data } = await api.post("/tickets", form);
-      setSuccess(`${data.message} Reference: ${data.ticketId}`);
+      setTicketId(data.ticketId);
       setForm(emptyForm);
     } catch (err) {
       const list = err.response?.data?.errors;
@@ -32,36 +52,65 @@ export default function SubmitTicket() {
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500";
+  // Success screen
+  if (ticketId) {
+    return (
+      <main className="mx-auto max-w-xl px-4 py-16">
+        <div className="animate-fade-up rounded-3xl border border-white/60 bg-white/80 p-10 text-center shadow-xl shadow-indigo-100 backdrop-blur">
+          <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/40" />
+            <span className="animate-pop relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg shadow-emerald-500/40">
+              <Check size={40} strokeWidth={3} />
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold text-slate-800">Request received!</h1>
+          <p className="mt-2 text-slate-500">
+            Our team will get back to you soon.
+          </p>
+          <p className="mt-4 inline-block rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-xs text-slate-600">
+            Reference: {ticketId}
+          </p>
+          <div className="mt-8">
+            <button
+              onClick={() => setTicketId("")}
+              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-2.5 font-medium text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5 active:scale-95"
+            >
+              Submit another request
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow p-8">
-        <h1 className="text-2xl font-bold text-slate-800">Contact Support</h1>
-        <p className="text-slate-500 mt-1 mb-6">
-          Tell us what's wrong and we'll get back to you.
+    <main className="mx-auto max-w-xl px-4 py-12">
+      <div className="mb-8 text-center animate-fade-up">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <Sparkles size={14} /> AI-powered support
+        </span>
+        <h1 className="mt-4 bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent">
+          How can we help?
+        </h1>
+        <p className="mt-2 text-slate-500">
+          Describe your issue and we'll route it to the right person.
         </p>
+      </div>
 
-        {success && (
-          <div className="mb-4 rounded-lg bg-green-50 border border-green-200 text-green-700 p-3 text-sm">
-            {success}
-          </div>
-        )}
-
+      <div
+        className="animate-fade-up rounded-3xl border border-white/60 bg-white/80 p-8 shadow-xl shadow-indigo-100 backdrop-blur"
+        style={{ animationDelay: "120ms" }}
+      >
         {errors.length > 0 && (
-          <ul className="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 p-3 text-sm list-disc list-inside">
+          <ul className="animate-shake mb-5 list-inside list-disc rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {errors.map((msg, i) => (
               <li key={i}>{msg}</li>
             ))}
           </ul>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Name
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <Field label="Name" icon={User}>
             <input
               name="customerName"
               value={form.customerName}
@@ -69,12 +118,9 @@ export default function SubmitTicket() {
               className={inputClass}
               placeholder="Your name"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Email
-            </label>
+          <Field label="Email" icon={Mail}>
             <input
               name="email"
               type="email"
@@ -83,10 +129,10 @@ export default function SubmitTicket() {
               className={inputClass}
               placeholder="you@example.com"
             />
-          </div>
+          </Field>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
               Describe your issue
             </label>
             <textarea
@@ -94,20 +140,29 @@ export default function SubmitTicket() {
               rows="5"
               value={form.issueDescription}
               onChange={handleChange}
-              className={inputClass}
-              placeholder="What happened?"
+              className="w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-slate-800 placeholder-slate-400 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+              placeholder="What happened? The more detail, the faster we can help."
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 text-white font-medium py-2.5 hover:bg-indigo-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] disabled:opacity-60"
           >
-            {loading ? "Submitting..." : "Submit request"}
+            {loading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                Analyzing your request...
+              </>
+            ) : (
+              <>
+                <Send size={18} /> Submit request
+              </>
+            )}
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }
