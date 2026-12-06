@@ -6,12 +6,15 @@ const connectDB = require("./config/db");
 
 const app = express();
 
-// Middleware
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-  })
-);
+// Render runs behind a proxy; needed so rate limiting sees real visitor IPs
+app.set("trust proxy", 1);
+
+// Allowed frontends (comma-separated list in CLIENT_URL)
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((url) => url.trim().replace(/\/$/, ""));
+
+app.use(cors({ origin: allowedOrigins }));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
